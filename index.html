@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数学問題ジェネレーター - AIで類似問題を自動生成</title>
+    <meta name="description" content="数学の問題を入力するだけで、AIが類似問題と詳しい解説を自動生成。小学生から中学生まで対応。">
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=IBM+Plex+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2d3561;
+            --secondary: #d94848;
+            --accent: #f4a261;
+            --bg: #fafaf8;
+            --card: #ffffff;
+            --text: #1a1a1a;
+            --text-light: #666666;
+            --border: #e8e8e6;
+            --shadow: rgba(0, 0, 0, 0.08);
+            --success: #06a77d;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans JP', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 40px 24px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 60px;
+            animation: fadeInDown 0.8s ease;
+        }
+
+        h1 {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            color: var(--primary);
+            margin-bottom: 12px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            font-size: 1.1rem;
+            color: var(--text-light);
+            font-weight: 400;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-bottom: 40px;
+        }
+
+        @media (max-width: 968px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            h1 {
+                font-size: 2.5rem;
+            }
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 32px;
+            box-shadow: 0 4px 20px var(--shadow);
+            border: 1px solid var(--border);
+            animation: fadeInUp 0.8s ease;
+            animation-fill-mode: both;
+        }
+
+        .card:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .card-icon {
+            width: 32px;
+            height: 32px;
+            background: var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .card-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .form-group {
+            margin-bottom: 24px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text);
+            font-size: 0.95rem;
+        }
+
+        textarea, select {
+            width: 100%;
+            padding: 14px 16px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            background: var(--bg);
+        }
+
+        textarea {
+            min-height: 140px;
+            resize: vertical;
+        }
+
+        textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--card);
+            box-shadow: 0 0 0 4px rgba(45, 53, 97, 0.1);
+        }
+
+        .options-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        button {
+            width: 100%;
+            padding: 16px 32px;
+            background: var(--secondary);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        button:hover {
+            background: #c43838;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(217, 72, 72, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: var(--text-light);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--secondary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .result-section {
+            display: none;
+            animation: fadeInUp 0.6s ease;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .problem-item {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border-left: 4px solid var(--accent);
+            padding: 24px;
+            margin-bottom: 24px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .problem-item:hover {
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            transform: translateX(4px);
+        }
+
+        .problem-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .problem-label {
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 1.1rem;
+        }
+
+        .difficulty-badge {
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            background: var(--accent);
+            color: white;
+        }
+
+        .problem-content {
+            font-size: 1.05rem;
+            line-height: 1.8;
+            margin-bottom: 16px;
+            color: var(--text);
+            white-space: pre-wrap;
+        }
+
+        .explanation {
+            background: var(--bg);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 16px;
+            border: 1px solid var(--border);
+        }
+
+        .explanation-title {
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 12px;
+            font-size: 1rem;
+        }
+
+        .explanation-content {
+            color: var(--text);
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+
+        .save-btn {
+            background: var(--success);
+            padding: 12px 24px;
+            font-size: 0.95rem;
+            margin-top: 12px;
+            width: auto;
+        }
+
+        .save-btn:hover {
+            background: #058f6c;
+            box-shadow: 0 4px 16px rgba(6, 167, 125, 0.3);
+        }
+
+        .saved-problems {
+            margin-top: 40px;
+        }
+
+        .saved-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .saved-header h3 {
+            font-size: 1.8rem;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .clear-all-btn {
+            background: transparent;
+            color: var(--secondary);
+            border: 2px solid var(--secondary);
+            padding: 10px 20px;
+            font-size: 0.9rem;
+            width: auto;
+        }
+
+        .clear-all-btn:hover {
+            background: var(--secondary);
+            color: white;
+        }
+
+        .saved-item {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 16px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+
+        .saved-item:hover {
+            border-color: var(--accent);
+            box-shadow: 0 4px 16px var(--shadow);
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: transparent;
+            color: var(--text-light);
+            border: none;
+            width: auto;
+            padding: 8px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .delete-btn:hover {
+            color: var(--secondary);
+            transform: scale(1.2);
+        }
+
+        .notification {
+            position: fixed;
+            top: 24px;
+            right: 24px;
+            background: var(--success);
+            color: white;
+            padding: 16px 24px;
+            border-radius: 10px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+            z-index: 1000;
+            animation: slideInRight 0.4s ease;
+            display: none;
+        }
+
+        .notification.active {
+            display: block;
+        }
+
+        .notification.error {
+            background: var(--secondary);
+        }
+
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-light);
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            margin-top: 60px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>数学問題ジェネレーター</h1>
+            <p class="subtitle">問題を入力すると、AIが類似問題と詳しい解説を自動生成します</p>
+        </header>
+
+        <div class="main-content">
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">📝</div>
+                    <h2 class="card-title">問題入力</h2>
+                </div>
+                
+                <form id="problemForm">
+                    <div class="form-group">
+                        <label for="originalProblem">元の問題</label>
+                        <textarea 
+                            id="originalProblem" 
+                            placeholder="例：太郎君は500円を持って買い物に行きました。150円のノートを2冊買いました。残りはいくらでしょうか？"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="options-row">
+                        <div class="form-group">
+                            <label for="difficulty">難易度</label>
+                            <select id="difficulty">
+                                <option value="easy">易しい</option>
+                                <option value="same" selected>同じ</option>
+                                <option value="hard">難しい</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="problemCount">生成数</label>
+                            <select id="problemCount">
+                                <option value="1">1問</option>
+                                <option value="2" selected>2問</option>
+                                <option value="3">3問</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="generateBtn">
+                        類似問題を生成する
+                    </button>
+                </form>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <div class="card-icon">💡</div>
+                    <h2 class="card-title">使い方</h2>
+                </div>
+                
+                <div style="line-height: 2; color: var(--text-light);">
+                    <p><strong style="color: var(--primary);">1. 問題を入力</strong><br>
+                    解きたい数学の問題を入力してください</p>
+                    
+                    <p style="margin-top: 16px;"><strong style="color: var(--primary);">2. オプション選択</strong><br>
+                    難易度と生成する問題数を選択します</p>
+                    
+                    <p style="margin-top: 16px;"><strong style="color: var(--primary);">3. 生成＆学習</strong><br>
+                    AIが類似問題と詳しい解説を作成します</p>
+                    
+                    <p style="margin-top: 16px;"><strong style="color: var(--primary);">4. 保存</strong><br>
+                    気に入った問題は保存して後で復習できます</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>AIが問題を生成中...</p>
+        </div>
+
+        <div class="result-section" id="results"></div>
+
+        <div class="saved-problems" id="savedProblemsSection" style="display: none;">
+            <div class="saved-header">
+                <h3>保存した問題</h3>
+                <button class="clear-all-btn" onclick="clearAllSaved()">すべて削除</button>
+            </div>
+            <div id="savedProblemsContainer"></div>
+        </div>
+    </div>
+
+    <footer>
+        <p>&copy; 2025 数学問題ジェネレーター - Powered by Claude AI</p>
+    </footer>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        let savedProblems = [];
+
+        // Load saved problems from localStorage
+        function loadSavedProblems() {
+            const saved = localStorage.getItem('saved_problems');
+            if (saved) {
+                try {
+                    savedProblems = JSON.parse(saved);
+                    displaySavedProblems();
+                } catch (e) {
+                    console.error('Failed to load saved problems:', e);
+                }
+            }
+        }
+
+        // Save problem to localStorage
+        function saveProblem(problem) {
+            const id = 'problem_' + Date.now();
+            const data = { ...problem, id, timestamp: Date.now() };
+            
+            savedProblems.push(data);
+            localStorage.setItem('saved_problems', JSON.stringify(savedProblems));
+            displaySavedProblems();
+            showNotification('問題を保存しました！');
+        }
+
+        // Delete saved problem
+        function deleteSavedProblem(id) {
+            savedProblems = savedProblems.filter(p => p.id !== id);
+            localStorage.setItem('saved_problems', JSON.stringify(savedProblems));
+            displaySavedProblems();
+            showNotification('削除しました');
+        }
+
+        // Clear all saved problems
+        function clearAllSaved() {
+            if (!confirm('すべての保存した問題を削除しますか？')) return;
+            
+            savedProblems = [];
+            localStorage.setItem('saved_problems', JSON.stringify(savedProblems));
+            displaySavedProblems();
+            showNotification('すべて削除しました');
+        }
+
+        function displaySavedProblems() {
+            const section = document.getElementById('savedProblemsSection');
+            const container = document.getElementById('savedProblemsContainer');
+            
+            if (savedProblems.length === 0) {
+                section.style.display = 'none';
+                return;
+            }
+            
+            section.style.display = 'block';
+            container.innerHTML = savedProblems.map(problem => `
+                <div class="saved-item">
+                    <button class="delete-btn" onclick="deleteSavedProblem('${problem.id}')">×</button>
+                    <div class="problem-header">
+                        <span class="problem-label">${problem.label}</span>
+                        <span class="difficulty-badge">${problem.difficulty}</span>
+                    </div>
+                    <div class="problem-content">${problem.content}</div>
+                    <div class="explanation">
+                        <div class="explanation-title">📖 解説</div>
+                        <div class="explanation-content">${problem.explanation}</div>
+                    </div>
+                </div>
+            `).reverse().join('');
+        }
+
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = 'notification active';
+            if (type === 'error') {
+                notification.classList.add('error');
+            }
+            
+            setTimeout(() => {
+                notification.classList.remove('active');
+            }, 3000);
+        }
+
+        document.getElementById('problemForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const originalProblem = document.getElementById('originalProblem').value;
+            const difficulty = document.getElementById('difficulty').value;
+            const problemCount = parseInt(document.getElementById('problemCount').value);
+            
+            const loadingEl = document.getElementById('loading');
+            const resultsEl = document.getElementById('results');
+            const generateBtn = document.getElementById('generateBtn');
+            
+            // Show loading
+            loadingEl.classList.add('active');
+            resultsEl.classList.remove('active');
+            generateBtn.disabled = true;
+            
+            try {
+                // Call our API
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        problem: originalProblem,
+                        difficulty: difficulty,
+                        count: problemCount
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok || !data.success) {
+                    throw new Error(data.error || 'エラーが発生しました');
+                }
+                
+                const problemsData = data.problems;
+                
+                // Display results
+                const difficultyLabels = {
+                    easy: '易しい',
+                    same: '同じ',
+                    hard: '難しい'
+                };
+                
+                resultsEl.innerHTML = `
+                    <div class="card">
+                        <div class="card-header">
+                            <div class="card-icon">✨</div>
+                            <h2 class="card-title">生成された類似問題</h2>
+                        </div>
+                        ${problemsData.map((item, index) => `
+                            <div class="problem-item">
+                                <div class="problem-header">
+                                    <span class="problem-label">類似問題 ${index + 1}</span>
+                                    <span class="difficulty-badge">${difficultyLabels[difficulty]}</span>
+                                </div>
+                                <div class="problem-content">${item.problem}</div>
+                                <div class="explanation">
+                                    <div class="explanation-title">📖 解説</div>
+                                    <div class="explanation-content">${item.explanation}</div>
+                                </div>
+                                <button class="save-btn" onclick='saveProblem(${JSON.stringify({
+                                    label: `類似問題 ${index + 1}`,
+                                    content: item.problem,
+                                    explanation: item.explanation,
+                                    difficulty: difficultyLabels[difficulty]
+                                }).replace(/'/g, "&apos;")})'>
+                                    💾 この問題を保存
+                                </button>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                
+                resultsEl.classList.add('active');
+                
+            } catch (error) {
+                console.error('Error:', error);
+                resultsEl.innerHTML = `
+                    <div class="card">
+                        <div style="text-align: center; padding: 40px; color: var(--secondary);">
+                            <p style="font-size: 1.2rem; margin-bottom: 12px;">⚠️ エラーが発生しました</p>
+                            <p style="color: var(--text-light);">${error.message || 'もう一度お試しください'}</p>
+                        </div>
+                    </div>
+                `;
+                resultsEl.classList.add('active');
+                showNotification(error.message || 'エラーが発生しました', 'error');
+            } finally {
+                loadingEl.classList.remove('active');
+                generateBtn.disabled = false;
+            }
+        });
+
+        // Load saved problems on page load
+        loadSavedProblems();
+    </script>
+</body>
+</html>
