@@ -1,17 +1,14 @@
 const { GoogleGenerativeAI } = require('@google/generative-ai');
 
 module.exports = async function handler(req, res) {
-  // CORS headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
-  // Handle OPTIONS request for CORS
   if (req.method === 'OPTIONS') {
     return res.status(200).end();
   }
 
-  // Only allow POST
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
@@ -19,14 +16,15 @@ module.exports = async function handler(req, res) {
   try {
     const { problem, difficulty, count } = req.body;
 
-    // Validate input
     if (!problem || !problem.trim()) {
       return res.status(400).json({ error: '問題を入力してください' });
     }
 
-    // Initialize Gemini
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
+
+    const model = genAI.getGenerativeModel({
+      model: 'gemini-1.5-flash-latest'
+    });
 
     const prompt = `以下の数学問題に基づいて、${count}つの類似問題を生成してください。
 難易度は「${difficulty}」です（easy=易しい、same=同じ、hard=難しい）。
@@ -44,14 +42,12 @@ ${problem}
 
 JSONのみを出力し、他のテキストや説明は含めないでください。`;
 
-    // Call Gemini API
     const result = await model.generateContent(prompt);
-    const response = await result.response;
+    const response = result.response;
     const text = response.text().trim();
 
-    // Parse response
     const jsonMatch = text.match(/\[[\s\S]*\]/);
-    
+
     if (!jsonMatch) {
       throw new Error('Invalid response format');
     }
@@ -62,9 +58,9 @@ JSONのみを出力し、他のテキストや説明は含めないでくださ�
 
   } catch (error) {
     console.error('API Error:', error);
-    return res.status(500).json({ 
+    return res.status(500).json({
       error: 'エラーが発生しました。もう一度お試しください。',
-      details: error.message 
+      details: error.message
     });
   }
 };
