@@ -1,12 +1,10 @@
 {
-  "name": "math-problem-generator",
+  "name": "math-problem-generator-gemini",
   "version": "1.0.0",
-  "description": "AI-powered math problem generator",
   "scripts": {
-    "dev": "vercel dev",
     "build": "echo 'Build complete'"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.32.1"
+    "@google/generative-ai": "^0.21.0"
   }
 }
