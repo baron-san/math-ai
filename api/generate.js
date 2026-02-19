@@ -26,7 +26,7 @@ module.exports = async function handler(req, res) {
 
     // Initialize Gemini
     const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-    const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+    const model = genAI.getGenerativeModel({ model: 'gemini-pro' });
 
     const prompt = `以下の数学問題に基づいて、${count}つの類似問題を生成してください。
 難易度は「${difficulty}」です（easy=易しい、same=同じ、hard=難しい）。
